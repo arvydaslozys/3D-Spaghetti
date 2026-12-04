@@ -9,6 +9,13 @@ class PrinterCommand(Enum):
     PAUSE = "pause"
     STOP = "stop"
 
+class NotificationType(Enum):
+    EMAIL = "email"
+
+    #todo
+    DISCORD = "discord"
+
+notifcation_type = NotificationType.EMAIL
 printer_command_when_failure_detected = PrinterCommand.STOP
 action_when_failure_detected = FailureAction.SEND_COMMAND_AFTER_CONFIRMATION
 
