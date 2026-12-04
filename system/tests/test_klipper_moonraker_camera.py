@@ -28,7 +28,14 @@ def test_get_frame_returns_image_on_success_and_none_on_read_failure(monkeypatch
     else:
         np.testing.assert_array_equal(result, expected)
 
-def test_get_frame_returns_none_for_invalid_ip(monkeypatch):
-    camera = KlipperMoonrakerCamera("111.111.111.111")
-    result = camera.get_frame()
-    assert result is None
+def test_get_frame_returns_none_when_capture_fails(monkeypatch):
+    class FakeCapture:
+        def read(self):
+            return False, None
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(cv2, "VideoCapture", lambda url: FakeCapture())
+    camera = KlipperMoonrakerCamera("192.168.5.2")
+    assert camera.get_frame() is None

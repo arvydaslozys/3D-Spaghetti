@@ -127,28 +127,40 @@ def test_stop_printer_SEND_COMMAND_IMMEDIATELY(monkeypatch, printer):
     pause_print.assert_not_called()
 
 def test_stop_printer_SEND_COMMAND_AFTER_CONFIRMATION_RESPONSE_RECEIVED(monkeypatch, printer):
-    monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.SEND_COMMAND_IMMEDIATELY)
+    monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.SEND_COMMAND_AFTER_CONFIRMATION)
     monkeypatch.setattr(settings,"printer_command_when_failure_detected",settings.PrinterCommand.STOP)
-    #RESPONSE_RECEIVED = 1 
+    #AlertResponse.CONFIRMED = 1
     def fake_handle_failure(self, *args, **kwargs):
         self.response = 1
 
     monkeypatch.setattr(utils.handle_failure.FailureHandler, "handle_failure", fake_handle_failure)
 
+    #Run the alert worker synchronously instead of in a real thread
+    class FakeThread:
+        def __init__(self, target=None, args=(), kwargs=None):
+            self._target = target
+
+        def start(self):
+            self._target()
+
+    monkeypatch.setattr("utils.printer_monitor.threading.Thread", FakeThread)
+
     send_email = Mock()
     monkeypatch.setattr(PrinterAlertEmailHandler,"send_email",send_email)
 
-    stop_print = Mock()
+    stop_print = Mock(return_value=True)
     monkeypatch.setattr(KlipperMoonrakerPrinter,"stop_print",stop_print)
 
     pause_print = Mock()
     monkeypatch.setattr(KlipperMoonrakerPrinter,"pause_print",pause_print)
 
-    printer.handle_failure()
+    printer.handle_failure()  #creates the FailureHandler and runs the alert worker
+    printer.handle_failure()  #acts on the CONFIRMED response
 
     send_email.assert_not_called()
     stop_print.assert_called_once()
     pause_print.assert_not_called()
+    assert printer.printer_failed is False
 
 def test_stop_printer_SEND_COMMAND_AFTER_CONFIRMATION_SEND_ALERT_FAILED(monkeypatch, printer):
     monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.SEND_COMMAND_AFTER_CONFIRMATION)
