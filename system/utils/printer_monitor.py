@@ -9,7 +9,7 @@ import time
 from utils.tools import draw_boxes_yolo26, calculate_score
 from utils.protocols import PrinterProtocol, CameraProtocol
 from typing import Protocol, TYPE_CHECKING, Optional
-from utils.handle_failure import FailureHandler
+from utils.handle_failure import AlertResponse, FailureHandler
 from notifications.email_handler import PrinterAlertEmailHandler
 
 
@@ -46,52 +46,48 @@ class PrinterMonitor:
         self.print_started = False
         self.camera_available = True
         self.printer_failed = False
+        self.failurehandler: Optional[FailureHandler] = None
         self.last_frame = None
 
     def handle_failure(self) -> None:
-        """
-        Handles the failure in a new thread so that the function is non blocking for the main monitoring loop
-        """
-        #If user wishes to receive a notification, and then confirm the failure
-        if settings.action_when_failure_detected is settings.FailureAction.SEND_COMMAND_AFTER_CONFIRMATION:
-
-            if not self.printer_failed:
-                self.printer_failed = True
-                self.failurehandler = FailureHandler(self.last_frame,self.printer_name)
-                thread = threading.Thread(target=self.failurehandler.handle_failure, args=())
-                thread.start()
-                return
-
-            if self.failurehandler.response == 0:
-                return
-
-            if self.failurehandler.response == 1:
-                if settings.printer_command_when_failure_detected is settings.PrinterCommand.STOP:
-                    if self.stop_print():
-                        self.printer_failed = False
-                        del self.failurehandler
-
-                elif settings.printer_command_when_failure_detected is settings.PrinterCommand.PAUSE:
-                    if self.pause_print():
-                        self.printer_failed = False
-                        del self.failurehandler
-
-
-
-            elif self.failurehandler.response == 2:
-                print("Sending the alert failed")
-                self.printer_failed = False
-                del self.failurehandler
-                
-        #If user only selects to stop the printer without sending a notification
+        """Start the alert worker or act on its latest response."""
         if settings.action_when_failure_detected is settings.FailureAction.SEND_COMMAND_IMMEDIATELY:
-            if settings.printer_command_when_failure_detected is settings.PrinterCommand.STOP:
-                if self.stop_print():
-                    self.printer_failed = False
-            elif settings.printer_command_when_failure_detected is settings.PrinterCommand.PAUSE:
-                if self.pause_print():
-                    self.printer_failed = False
+            if self._execute_printer_command(settings.printer_command_when_failure_detected):
+                self.printer_failed = False
+            return
 
+        if self.failurehandler is None:
+            self.failurehandler = FailureHandler(self.last_frame, self.printer_name)
+            self.printer_failed = True
+            threading.Thread(target=self.failurehandler.handle_failure).start()
+            return
+
+        response = self.failurehandler.response
+        if response == AlertResponse.CONFIRMED:
+            command = settings.printer_command_when_failure_detected
+        elif response == AlertResponse.SEND_FAILED:
+            print(f"[{self.printer_name}] Sending the alert failed")
+            command = settings.printer_command_failed_to_send_alert
+        elif response == AlertResponse.EXPIRED:
+            print(f"[{self.printer_name}] No confirmation received")
+            command = settings.printer_command_response_not_received
+        else:
+            return
+
+        if command is settings.PrinterCommand.NONE:
+            self.score = 0
+        elif not self._execute_printer_command(command):
+            return
+
+        self.failurehandler = None
+        self.printer_failed = False
+
+    def _execute_printer_command(self, command: settings.PrinterCommand) -> Optional[bool]:
+        if command is settings.PrinterCommand.STOP:
+            return self.stop_print()
+        if command is settings.PrinterCommand.PAUSE:
+            return self.pause_print()
+        return False
 
     def get_failure_status(self) -> None:
         return self.printer_failed
