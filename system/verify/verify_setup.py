@@ -16,7 +16,6 @@ def verify_printers(printers):
         if frame is not None and status is not None:
             print(f"{printer.printer_name} is ready!")
 
-
 if __name__ == "__main__":
     import argparse
     from utils.initialize_printers import init_printers
@@ -30,6 +29,6 @@ if __name__ == "__main__":
     if args.__getattribute__("printers") == "true":
         verify_printers(init_printers())
     if args.__getattribute__("notifications") == "true":
-        #add notification testing
-        pass
+        email_handler = PrinterAlertEmailHandler()
+        raise SystemExit(0 if email_handler.send_alert_test() else 1)
 
