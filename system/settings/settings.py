@@ -16,6 +16,8 @@ class NotificationType(Enum):
     DISCORD = "discord"
 
 notifcation_type = NotificationType.EMAIL
-printer_command_when_failure_detected = PrinterCommand.STOP
+printer_command_when_failure_detected = PrinterCommand.PAUSE
 action_when_failure_detected = FailureAction.SEND_COMMAND_AFTER_CONFIRMATION
 
+PRINTER_ONLINE_CHECK_INTERVAL = 10
+PROCESS_ONE_FRAME_INTERVAL = 1

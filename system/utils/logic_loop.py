@@ -3,10 +3,9 @@ import threading
 import cv2
 import time
 from utils.startup_display import hello
+from settings.settings import PROCESS_ONE_FRAME_INTERVAL, PRINTER_ONLINE_CHECK_INTERVAL
 
 SHOW_DETECTIONS = True
-PRINTER_ONLINE_CHECK_INTERVAL = 5
-PROCESS_ONE_FRAME_INTERVAL = 1
 
 
 
@@ -22,3 +21,5 @@ def logic_loop(printers):
             printer.process_one_frame(SHOW_DETECTIONS)
             cv2.waitKey(1)
 
+        if printer.printer_failed and printer.print_started:
+            printer.handle_failure()
