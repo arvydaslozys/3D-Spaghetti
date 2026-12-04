@@ -1,6 +1,6 @@
 from utils.printer_monitor import PrinterMonitor
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
-from camera.camera import KlipperMoonrakerCamera
+from camera.camera import KlipperMoonrakerCamera, UsbCamera
 import json
 from pathlib import Path
 
@@ -30,10 +30,14 @@ def init_printers() -> list[PrinterMonitor] :
 
 
         #camera init
-        if camera_type.upper() == "NETWORK" and printer_type.upper() == "KLIPPER_MOONRAKER":
+
+        if camera_type.upper() == "USB":
+            camera = UsbCamera(printers["camera"]["idx"])
+        elif camera_type.upper() == "NETWORK" and printer_type.upper() == "KLIPPER_MOONRAKER":
             camera = KlipperMoonrakerCamera(printer_ip)
         else:
             raise ValueError(f"Unsupported camera type: {camera_type}")
+
 
         #printer init
         if printer_type.upper() == "KLIPPER_MOONRAKER":
