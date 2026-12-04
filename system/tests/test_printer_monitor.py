@@ -66,6 +66,7 @@ def test_monitor_creates_one_failure_handler(monkeypatch, printer):
 
 def test_monitor_stop_immediately(monkeypatch,printer):
     monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.SEND_COMMAND_IMMEDIATELY)
+    monkeypatch.setattr(settings,"printer_command_when_failure_detected",settings.PrinterCommand.STOP)
 
     pause_print = Mock()
     monkeypatch.setattr(KlipperMoonrakerPrinter,"pause_print",pause_print)
@@ -82,25 +83,6 @@ def test_monitor_stop_immediately(monkeypatch,printer):
     stop_print.assert_called_once()
     pause_print.assert_not_called()
 
-def test_monitor_ONLY_SEND_NOTIFICATION(monkeypatch,printer):
-    monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.ONLY_SEND_NOTIFICATION)
-
-    send_email = Mock()
-    monkeypatch.setattr(PrinterAlertEmailHandler,"send_email",send_email)
-
-    stop_print = Mock()
-    monkeypatch.setattr(KlipperMoonrakerPrinter,"stop_print",stop_print)
-
-    pause_print = Mock()
-    monkeypatch.setattr(KlipperMoonrakerPrinter,"pause_print",pause_print)
-
-    printer.handle_failure()
-
-    time.sleep(0.5)
-
-    send_email.assert_called_once()
-    stop_print.assert_not_called()
-    pause_print.assert_not_called()
 
 def test_pause_printer_SEND_COMMAND_IMMEDIATELY(monkeypatch, printer):
     monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.SEND_COMMAND_IMMEDIATELY)

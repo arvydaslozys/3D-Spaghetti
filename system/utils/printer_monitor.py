@@ -73,8 +73,6 @@ class PrinterMonitor:
                     if self.pause_print():
                         self.printer_failed = False
 
-                
-                self.printer_failed = False
                 del self.failurehandler
 
             elif self.failurehandler.response == 2:
@@ -90,22 +88,6 @@ class PrinterMonitor:
             elif settings.printer_command_when_failure_detected is settings.PrinterCommand.PAUSE:
                 if self.pause_print():
                     self.printer_failed = False
-
-
-        #------------ is this neccesarry?-----------
-        #If user only selects to send a notification
-        if settings.action_when_failure_detected is settings.FailureAction.ONLY_SEND_NOTIFICATION:
-            if not self.printer_failed:
-                self.printer_failed = True
-                self.failurehandler = FailureHandler(self.last_frame,self.printer_name)
-                thread = threading.Thread(target=self.failurehandler.handle_failure, args=(True,))
-                thread.start()
-            if self.failurehandler.response == 1:
-                self.printer_failed = False
-                del self.failurehandler
-            if self.failurehandler.response == 2:
-                self.printer_failed = False
-                del self.failurehandler
 
 
     def get_failure_status(self) -> None:

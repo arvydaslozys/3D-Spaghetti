@@ -44,5 +44,5 @@ class FailureHandler:
                 self.response = RESPONSE_RECEIVED
                 print("Response received!")
                 return
-
+            self.response = SEND_ALERT_FAILED
             time.sleep(5)
