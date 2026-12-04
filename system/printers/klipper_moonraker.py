@@ -51,7 +51,13 @@ class KlipperMoonrakerPrinter:
         for _ in range(RETRY_AMOUNT):
             MOONRAKER_URL = f"http://{self.printer_ip}:7125/printer/gcode/script"
             payload = {"script": "M112"}
-            resp = requests.post(MOONRAKER_URL, json=payload, timeout=5)
+            
+            try:
+                resp = requests.post(MOONRAKER_URL, json=payload, timeout=5)
+                resp.raise_for_status()
+            except requests.RequestException:
+                pass
+
             feedback = self.is_printing()
             if feedback is False:
                 print(f"{self.printer_name} stopped successfully.\n")
