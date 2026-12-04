@@ -69,11 +69,14 @@ class PrinterMonitor:
                 if settings.printer_command_when_failure_detected is settings.PrinterCommand.STOP:
                     if self.stop_print():
                         self.printer_failed = False
+                        del self.failurehandler
+
                 elif settings.printer_command_when_failure_detected is settings.PrinterCommand.PAUSE:
                     if self.pause_print():
                         self.printer_failed = False
+                        del self.failurehandler
 
-                del self.failurehandler
+
 
             elif self.failurehandler.response == 2:
                 print("Sending the alert failed")
@@ -135,11 +138,11 @@ class PrinterMonitor:
 
     def stop_print(self) -> Optional[bool]:
         print(f"[{self.printer_name}] Stopping printer!")
-        self.printer.stop_print()
+        return self.printer.stop_print()
 
     def pause_print(self) -> Optional[bool]:
         print(f"[{self.printer_name}] Pausing printer!")
-        self.printer.pause_print()
+        return self.printer.pause_print()
 
 
     def process_one_frame(self,SHOW_DETECTIONS: bool) -> None:
