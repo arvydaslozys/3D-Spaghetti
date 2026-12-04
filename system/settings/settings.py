@@ -7,6 +7,7 @@ class FailureAction(Enum):
 class PrinterCommand(Enum):
     PAUSE = "pause"
     STOP = "stop"
+    NONE = "none"
 
 class NotificationType(Enum):
     EMAIL = "email"
@@ -14,9 +15,14 @@ class NotificationType(Enum):
     #todo
     DISCORD = "discord"
 
-notifcation_type = NotificationType.EMAIL
+notification_type = NotificationType.EMAIL
 printer_command_when_failure_detected = PrinterCommand.PAUSE
+printer_command_response_not_received = PrinterCommand.NONE
+printer_command_failed_to_send_alert = PrinterCommand.PAUSE
+
 action_when_failure_detected = FailureAction.SEND_COMMAND_AFTER_CONFIRMATION
+
+
 
 PRINTER_ONLINE_CHECK_INTERVAL = 10
 PROCESS_ONE_FRAME_INTERVAL = 1
