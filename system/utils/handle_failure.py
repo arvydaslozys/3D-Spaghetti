@@ -38,10 +38,11 @@ class FailureHandler:
             return
             
         for attempt in range(self.attempts):
-            #print(f"[{printer.printer_name}] Checking reply ({attempt + 1}/20)...")
+            print(f"[{self.printer_name}] Checking reply ({attempt + 1}/20)...")
             #-------USER CONFRIMS FAILURE------#
             if self.notificationhandler.check_for_user_response(self.printer_name):
                 self.response = RESPONSE_RECEIVED
+                print("Response received!")
                 return
 
             time.sleep(5)
