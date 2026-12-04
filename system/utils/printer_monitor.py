@@ -67,9 +67,12 @@ class PrinterMonitor:
 
             if self.failurehandler.response == 1:
                 if settings.printer_command_when_failure_detected is settings.PrinterCommand.STOP:
-                    self.stop_print()
+                    if self.stop_print():
+                        self.printer_failed = False
                 elif settings.printer_command_when_failure_detected is settings.PrinterCommand.PAUSE:
-                    self.pause_print()
+                    if self.pause_print():
+                        self.printer_failed = False
+
                 
                 self.printer_failed = False
                 del self.failurehandler
@@ -82,11 +85,14 @@ class PrinterMonitor:
         #If user only selects to stop the printer without sending a notification
         if settings.action_when_failure_detected is settings.FailureAction.SEND_COMMAND_IMMEDIATELY:
             if settings.printer_command_when_failure_detected is settings.PrinterCommand.STOP:
-                self.stop_print()
+                if self.stop_print():
+                    self.printer_failed = False
             elif settings.printer_command_when_failure_detected is settings.PrinterCommand.PAUSE:
-                self.pause_print()
-            self.printer_failed = False
+                if self.pause_print():
+                    self.printer_failed = False
 
+
+        #------------ is this neccesarry?-----------
         #If user only selects to send a notification
         if settings.action_when_failure_detected is settings.FailureAction.ONLY_SEND_NOTIFICATION:
             if not self.printer_failed:
@@ -165,8 +171,10 @@ class PrinterMonitor:
             detection_count_rfdetr, boxes_rfdetr = send_image_rfdetr(self.last_frame)
 
             print(detection_count_yolo26)
+            print(detection_count_rfdetr)
 
-            self.score = calculate_score(self.score,detection_count_yolo26, detection_count_rfdetr)
+
+            self.score = calculate_score(self.score, detection_count_yolo26, detection_count_rfdetr)
 
             current_time = time.time()
             fps = 1.0 / (current_time - self.fps_prev_time)
