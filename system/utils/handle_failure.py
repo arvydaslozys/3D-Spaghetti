@@ -1,24 +1,21 @@
 import time
-
+from settings import settings
 from utils.protocols import NotificationHandlerProtocol
 
 from notifications.email_handler import PrinterAlertEmailHandler
-
-NOTIFICATONHANDLERTYPE="email"
-
-if NOTIFICATONHANDLERTYPE == "email":
-    notificationhandler = PrinterAlertEmailHandler()
-
 
 class FailureHandler:
 
     def __init__(self,
                  frame,
-                 printer_name,
-                 notificationhandler: NotificationHandlerProtocol = notificationhandler):
+                 printer_name):
 
         self.frame = frame
         self.printer_name = printer_name
+
+        if settings.notifcation_type is settings.NotificationType.EMAIL:
+            notificationhandler = PrinterAlertEmailHandler()
+
         self.notificationhandler = notificationhandler
         self.response = 0
         self.attempts = 20

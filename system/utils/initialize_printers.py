@@ -1,7 +1,5 @@
 from utils.printer_monitor import PrinterMonitor
-from notifications.email_handler import PrinterAlertEmailHandler
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
-from utils.handle_failure import FailureHandler
 from camera.camera import KlipperMoonrakerCamera
 import json
 from pathlib import Path
@@ -18,8 +16,6 @@ def init_printers() -> list[PrinterMonitor] :
         data = json.load(file)
 
     printermonitors = []
-
-    notification_handler = PrinterAlertEmailHandler()
 
     for printers in data["printers"]:
 
