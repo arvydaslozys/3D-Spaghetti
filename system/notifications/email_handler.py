@@ -41,16 +41,17 @@ class PrinterAlertEmailHandler:
         try:
             self.yag.send(to=to, subject=subject, contents=body,
                           attachments=[attachment_path] if attachment_path else None)
+            return True
         except Exception as e:
             print(f"Error sending email: {e}")
-            self.success = False
+            return False
 
 
 
     def send_alert(self, image, printer_name: str, TEST: bool = False) -> bool:
         self.random_id = None
         self.timestamp = None
-        self.success = bool(self.TO_EMAILS)
+        self.results = []
         alert_id = self.random_8_digit_id()
         subject = f'Aptikta spausdintuvo klaida. ID={alert_id}'
         body = (
@@ -65,14 +66,14 @@ class PrinterAlertEmailHandler:
         attachment_path = None if TEST else self._frame_to_temp_jpg(image)
         try:
             # Email Date headers have one-second precision.
-            timestamp = int(time.time())
+            
             for recipient in self.TO_EMAILS:
-                self.send_email(recipient, subject, body, attachment_path)
+                self.results.append(self.send_email(recipient, subject, body, attachment_path))
 
-            if self.success:
+            if any(self.results):
                 self.random_id = alert_id
-                self.timestamp = timestamp
-            return self.success
+                self.timestamp = int(time.time())
+            return any(self.results)
         finally:
             if attachment_path and os.path.exists(attachment_path):
                 os.remove(attachment_path)
