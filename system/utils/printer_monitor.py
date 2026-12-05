@@ -40,6 +40,7 @@ class PrinterMonitor:
         self.printer_name = printer_name
         self.fps_prev_time = time.time()
         self.score = 0
+        self.score_job_id: Optional[str] = None
         self.is_printer_online_last_check = 0
         self.last_failure_check = 0
         self.print_started = False
@@ -85,11 +86,7 @@ class PrinterMonitor:
         elif not self._execute_printer_command(command):
             print(f"[{self.printer_name}] Command not confirmed")
 
-        if self.failurehandler is not None:
-            self.failurehandler.stopped = True
-        self.failurehandler = None
-        self.printer_failed = False
-        self.job_id = None
+        self.clear_job()
 
     def _execute_printer_command(self, command: settings.PrinterCommand) -> Optional[bool]:
         if command is settings.PrinterCommand.STOP:
@@ -122,24 +119,26 @@ class PrinterMonitor:
             return False
 
     def is_printing(self) -> bool:
+        was_unreachable = self.print_started is None
         self.print_started = self.printer.is_printing()
 
         if not self.print_started:
             if self.print_started is False:
                 self.score = 0
-                if self.failurehandler is not None:
-                    self.failurehandler.stopped = True
-                self.failurehandler = None
-                self.printer_failed = False
-                self.job_id = None
+                self.score_job_id = None
+                self.clear_job()
             try:
                 cv2.destroyWindow(f"{self.printer_name}_YOLO26")
                 cv2.destroyWindow(f"{self.printer_name}_RFDETR")
             except:
                 pass
             return False
-        else:
-            return True
+
+        active_job_id = self.get_job_id()
+        if active_job_id != self.score_job_id or (was_unreachable and active_job_id is None):
+            self.score = 0
+        self.score_job_id = active_job_id
+        return True
 
     def get_frame(self) -> Optional[np.ndarray]:
         """
@@ -207,3 +206,9 @@ class PrinterMonitor:
         else:
             return False
 
+    def clear_job(self):
+        if self.failurehandler is not None:
+            self.failurehandler.stopped = True
+        self.failurehandler = None
+        self.printer_failed = False
+        self.job_id = None

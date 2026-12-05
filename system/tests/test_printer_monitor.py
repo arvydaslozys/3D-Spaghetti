@@ -262,6 +262,38 @@ def test_unreachable_printer_does_not_clear_failure_state(monkeypatch, printer):
 
 
 @pytest.mark.parametrize(
+    "first_job, next_job, disconnected, expected_score",
+    [
+        ("000001", "000002", True, 0),
+        ("000001", "000001", True, 95),
+        (None, None, True, 0),
+        ("000001", "000002", False, 0),
+        ("000001", "000001", False, 95),
+    ],
+)
+def test_monitor_checks_score_job_before_processing_next_frame(
+    monkeypatch, printer, first_job, next_job, disconnected, expected_score
+):
+    states = [True, None, True] if disconnected else [True, True]
+    monkeypatch.setattr(printer.printer, "is_printing", Mock(side_effect=states))
+    monkeypatch.setattr(printer.printer, "get_job_id", Mock(side_effect=[first_job, next_job]))
+    monkeypatch.setattr(printer, "is_printer_online_check_due", Mock(return_value=True))
+    monkeypatch.setattr("utils.logic_loop.cv2.waitKey", Mock())
+    observed_scores = []
+    monkeypatch.setattr(printer, "process_one_frame", lambda _: observed_scores.append(printer.score))
+
+    assert printer.is_printing()
+    printer.score = 95
+    if disconnected:
+        logic_loop([printer])
+        assert observed_scores == []
+
+    logic_loop([printer])
+
+    assert observed_scores == [expected_score]
+
+
+@pytest.mark.parametrize(
     "alert_job_id, active_job_id",
     [("000001", "000002"), ("000001", None), (None, None)],
 )
