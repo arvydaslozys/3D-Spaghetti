@@ -18,3 +18,4 @@ legacy/
 configurations/
 .pytest_cache/
 
+system/notifications/discord_handler.py
