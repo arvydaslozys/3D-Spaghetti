@@ -19,3 +19,5 @@ def logic_loop(printers):
 
         if printer.printer_failed and printer.print_started:
             printer.handle_failure()
+
+        

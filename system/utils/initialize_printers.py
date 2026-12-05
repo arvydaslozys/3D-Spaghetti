@@ -25,19 +25,14 @@ def init_printers() -> list[PrinterMonitor] :
         printer_ip = printers["printer_ip"]
         printer_type = printers["printer_type"]
         camera_type = printers["camera"]["type"]
-        if camera_type.upper() == "USB":
-            camera_idx = printers["camera"]["idx"]
-
 
         #camera init
-
         if camera_type.upper() == "USB":
             camera = UsbCamera(printers["camera"]["idx"])
         elif camera_type.upper() == "NETWORK" and printer_type.upper() == "KLIPPER_MOONRAKER":
             camera = KlipperMoonrakerCamera(printer_ip)
         else:
             raise ValueError(f"Unsupported camera type: {camera_type}")
-
 
         #printer init
         if printer_type.upper() == "KLIPPER_MOONRAKER":
