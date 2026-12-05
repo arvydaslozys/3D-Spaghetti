@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
@@ -18,8 +20,9 @@ def fake_camera():
     return FakeCamera
 
 @pytest.fixture()
-def printer(fake_camera):
+def printer(fake_camera, monkeypatch):
 
+    monkeypatch.setattr(baseClass, "get_job_id", Mock(return_value="000001"))
     printer = PrinterMonitor(
     printer_name="TEST",
     camera=fake_camera(),

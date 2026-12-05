@@ -7,6 +7,7 @@ import time
 from notifications.email_handler import PrinterAlertEmailHandler
 import utils.handle_failure
 from utils.handle_failure import AlertResponse
+from utils.logic_loop import logic_loop
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
 
 
@@ -84,6 +85,7 @@ def test_monitor_stop_immediately(monkeypatch,printer):
     send_email.assert_not_called()
     stop_print.assert_called_once()
     pause_print.assert_not_called()
+    printer.printer.get_job_id.assert_not_called()
 
 
 def test_pause_printer_SEND_COMMAND_IMMEDIATELY(monkeypatch, printer):
@@ -257,3 +259,33 @@ def test_unreachable_printer_does_not_clear_failure_state(monkeypatch, printer):
     assert printer.printer_failed is True
     assert printer.score == 50
     assert printer.failurehandler is handler
+
+
+@pytest.mark.parametrize(
+    "alert_job_id, active_job_id",
+    [("000001", "000002"), ("000001", None), (None, None)],
+)
+def test_confirmation_skips_command_without_matching_job_after_reconnect(
+    monkeypatch, printer, alert_job_id, active_job_id
+):
+    monkeypatch.setattr(settings, "action_when_failure_detected", settings.FailureAction.SEND_COMMAND_AFTER_CONFIRMATION)
+    monkeypatch.setattr(settings, "printer_command_when_failure_detected", settings.PrinterCommand.PAUSE)
+    monkeypatch.setattr(printer.printer, "is_printing", Mock(side_effect=[None, True]))
+    monkeypatch.setattr(printer, "is_printer_online_check_due", Mock(return_value=True))
+    monkeypatch.setattr(printer.printer, "get_job_id", Mock(return_value=active_job_id))
+    pause_print = Mock()
+    stop_print = Mock()
+    monkeypatch.setattr(printer.printer, "pause_print", pause_print)
+    monkeypatch.setattr(printer.printer, "stop_print", stop_print)
+    printer.failurehandler = Mock(response=AlertResponse.CONFIRMED)
+    printer.printer_failed = True
+    printer.job_id = alert_job_id
+
+    logic_loop([printer])
+    assert printer.failurehandler is not None
+    logic_loop([printer])
+
+    pause_print.assert_not_called()
+    stop_print.assert_not_called()
+    assert printer.failurehandler is None
+    assert printer.job_id is None

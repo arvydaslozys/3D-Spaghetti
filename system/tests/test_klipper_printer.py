@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import cv2
 import numpy as np
 import pytest
@@ -5,6 +7,26 @@ import requests
 
 from camera.camera import KlipperMoonrakerCamera
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
+
+
+@pytest.mark.parametrize(
+    "status, expected", [("in_progress", "000001"), ("completed", None)]
+)
+def test_get_job_id_only_returns_active_job(monkeypatch, status, expected):
+    printer = KlipperMoonrakerPrinter("printer.invalid", "TEST")
+    response = Mock()
+    response.json.return_value = {
+        "result": {"jobs": [{"job_id": "000001", "status": status}]}
+    }
+    get = Mock(return_value=response)
+    monkeypatch.setattr(requests, "get", get)
+
+    assert printer.get_job_id() == expected
+    get.assert_called_once_with(
+        "http://printer.invalid:7125/server/history/list",
+        params={"limit": 1, "order": "desc"},
+        timeout=5,
+    )
 
 
 @pytest.mark.parametrize("ret,frame,expected", [

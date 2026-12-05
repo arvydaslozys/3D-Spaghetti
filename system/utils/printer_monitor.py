@@ -36,7 +36,7 @@ class PrinterMonitor:
 
         self.printer = printer
         self.camera = camera
-
+        self.job_id = None
         self.printer_name = printer_name
         self.fps_prev_time = time.time()
         self.score = 0
@@ -60,6 +60,7 @@ class PrinterMonitor:
         if self.failurehandler is None:
             self.failurehandler = FailureHandler(self.last_frame, self.printer_name)
             self.printer_failed = True
+            self.job_id = self.get_job_id()
             threading.Thread(target=self.failurehandler.handle_failure).start()
             return
 
@@ -78,6 +79,9 @@ class PrinterMonitor:
 
         if command is settings.PrinterCommand.NONE:
             self.score = 0
+        elif self.job_id is None or self.job_id != self.get_job_id():
+            print(f"[{self.printer_name}] Alert does not match a verified active job")
+            self.score = 0
         elif not self._execute_printer_command(command):
             print(f"[{self.printer_name}] Command not confirmed")
 
@@ -85,6 +89,7 @@ class PrinterMonitor:
             self.failurehandler.stopped = True
         self.failurehandler = None
         self.printer_failed = False
+        self.job_id = None
 
     def _execute_printer_command(self, command: settings.PrinterCommand) -> Optional[bool]:
         if command is settings.PrinterCommand.STOP:
@@ -126,6 +131,7 @@ class PrinterMonitor:
                     self.failurehandler.stopped = True
                 self.failurehandler = None
                 self.printer_failed = False
+                self.job_id = None
             try:
                 cv2.destroyWindow(f"{self.printer_name}_YOLO26")
                 cv2.destroyWindow(f"{self.printer_name}_RFDETR")
@@ -150,6 +156,8 @@ class PrinterMonitor:
         print(f"[{self.printer_name}] Pausing printer!")
         return self.printer.pause_print()
 
+    def get_job_id(self) -> Optional[str]:
+        return self.printer.get_job_id()
 
     def process_one_frame(self,SHOW_DETECTIONS: bool) -> None:
         if not self.printer_failed:

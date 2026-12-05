@@ -13,6 +13,9 @@ class PrinterProtocol(Protocol):
     def pause_print(self) -> Optional[int]:
         ...
 
+    def get_job_id(self) -> Optional[str]:
+        ...
+
 
 
 class CameraProtocol(Protocol):

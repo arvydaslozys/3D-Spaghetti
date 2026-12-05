@@ -71,6 +71,25 @@ class KlipperMoonrakerPrinter:
             return None
         return False
 
+    def get_job_id(self) -> Optional[str]:
+        """Return the active Moonraker job ID, or None if unavailable."""
+        try:
+            response = requests.get(
+                f"http://{self.printer_ip}:7125/server/history/list",
+                params={"limit": 1, "order": "desc"},
+                timeout=5,
+            )
+            response.raise_for_status()
+            data = response.json()
+            job = data.get("result", data)["jobs"][0]
+            if job["status"] != "in_progress":
+                return None
+            job_id = job["job_id"]
+        except (requests.RequestException, ValueError, AttributeError, KeyError, IndexError, TypeError):
+            return None
+
+        return job_id if isinstance(job_id, str) and job_id else None
+
     def pause_print(self) -> Optional[bool]:
         """
         Return True if paused, False if rejected or verified as unpaused,
