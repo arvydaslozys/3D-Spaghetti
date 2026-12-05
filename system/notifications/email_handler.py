@@ -53,10 +53,10 @@ class PrinterAlertEmailHandler:
         self.timestamp = None
         self.results = []
         alert_id = self.random_8_digit_id()
-        subject = f'Aptikta spausdintuvo klaida. ID={alert_id}'
+        subject = f'Print anomaly detected. ID={alert_id}'
         body = (
-            f'Jei norite patvirtinti komandą spausdintuvui „{printer_name}“, '
-            'atsakykite į šį laišką nekeisdami temos.'
+            f'If you want to confirm the command to printer - „{printer_name}“, '
+            'reply to this email without changing the subject.'
         )
         if TEST:
             subject = f'SDS test email. ID={alert_id}'
@@ -73,7 +73,9 @@ class PrinterAlertEmailHandler:
             if any(self.results):
                 self.random_id = alert_id
                 self.timestamp = int(time.time())
-            return any(self.results)
+                return any(self.results)
+            if not all(self.results):
+                return False
         finally:
             if attachment_path and os.path.exists(attachment_path):
                 os.remove(attachment_path)
