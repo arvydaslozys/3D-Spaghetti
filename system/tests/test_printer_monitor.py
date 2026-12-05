@@ -4,11 +4,9 @@ from settings import settings
 import pytest
 import time
 
-import notifications.email_handler
 from notifications.email_handler import PrinterAlertEmailHandler
 import utils.handle_failure
 from utils.handle_failure import AlertResponse
-from camera.camera import KlipperMoonrakerCamera
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
 
 
@@ -25,9 +23,12 @@ def test_monitor_delegates_stop_command_to_printer(monkeypatch,printer):
     stop_print.assert_called_once()
 
 
-def test_monitor_requests_frame_from_camera(monkeypatch,printer):
+def test_monitor_requests_frame_from_camera(printer):
     get_frame = Mock()
-    monkeypatch.setattr(KlipperMoonrakerCamera,"get_frame",get_frame)
+    camera = Mock()
+    camera.get_frame = get_frame
+    printer.camera = camera
+
     printer.get_frame()
     get_frame.assert_called_once()
 
