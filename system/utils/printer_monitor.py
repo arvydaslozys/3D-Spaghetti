@@ -81,6 +81,8 @@ class PrinterMonitor:
         elif not self._execute_printer_command(command):
             print(f"[{self.printer_name}] Command not confirmed")
 
+        if self.failurehandler is not None:
+            self.failurehandler.stopped = True
         self.failurehandler = None
         self.printer_failed = False
 
@@ -120,6 +122,8 @@ class PrinterMonitor:
         if not self.print_started:
             if self.print_started is False:
                 self.score = 0
+                if self.failurehandler is not None:
+                    self.failurehandler.stopped = True
                 self.failurehandler = None
                 self.printer_failed = False
             try:

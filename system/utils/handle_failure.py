@@ -20,6 +20,7 @@ class FailureHandler:
 
         self.frame = frame
         self.printer_name = printer_name
+        self.stopped = False
 
         if settings.notification_type is settings.NotificationType.EMAIL:
             notificationhandler = PrinterAlertEmailHandler()
@@ -44,6 +45,8 @@ class FailureHandler:
             return
 
         for attempt in range(self.attempts):
+            if self.stopped == True:
+                return
             print(f"[{self.printer_name}] Checking reply ({attempt + 1}/20)...")
             #-------USER CONFRIMS FAILURE------#
             if self.notificationhandler.check_for_user_response(self.printer_name):
