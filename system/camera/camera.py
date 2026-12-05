@@ -30,7 +30,14 @@ class KlipperMoonrakerCamera:
 
     def get_frame(self) -> Optional[np.ndarray]:
         if self.cap is None:
-            self.cap = cv2.VideoCapture(self.camera_url)
+            self.cap = cv2.VideoCapture(
+                self.camera_url,
+                cv2.CAP_FFMPEG,
+                [
+                    cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 2000,
+                    cv2.CAP_PROP_READ_TIMEOUT_MSEC, 2000,
+                ],
+            )
 
         ret, frame = self.cap.read()
         if not ret:

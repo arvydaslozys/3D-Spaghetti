@@ -19,7 +19,7 @@ def test_get_frame_returns_image_on_success_and_none_on_read_failure(monkeypatch
         def release(self):
             pass
 
-    monkeypatch.setattr(cv2, "VideoCapture", lambda url: FakeCapture())
+    monkeypatch.setattr(cv2, "VideoCapture", lambda *args: FakeCapture())
 
     camera = KlipperMoonrakerCamera("camera.local")
 
@@ -38,7 +38,7 @@ def test_get_frame_returns_none_when_capture_fails(monkeypatch):
         def release(self):
             pass
 
-    monkeypatch.setattr(cv2, "VideoCapture", lambda url: FakeCapture())
+    monkeypatch.setattr(cv2, "VideoCapture", lambda *args: FakeCapture())
     camera = KlipperMoonrakerCamera("192.168.5.2")
     assert camera.get_frame() is None
 
