@@ -1,6 +1,6 @@
 """Check the camera and connection for every configured printer."""
 
-#.venv/bin/python -m verify.setup
+#.venv/bin/python -m verify.verify_setup
 
 
 def verify_printers(printers):
@@ -22,13 +22,13 @@ if __name__ == "__main__":
     from notifications.email_handler import PrinterAlertEmailHandler
 
     parser = argparse.ArgumentParser("setup_test")
-    parser.add_argument('--printers', dest='printers', type=str, help='set --printers flag to True if you want to test printer connections')
-    parser.add_argument('--notifications', dest='notifications', type=str, help='set --notifications flag to True if you want to test notifications')
+    parser.add_argument('--printers', action='store_true', help='test printer and camera connections')
+    parser.add_argument('--notifications', action='store_true', help='test notifications')
     args = parser.parse_args()
 
-    if args.__getattribute__("printers") == "true":
+    if args.printers:
         verify_printers(init_printers())
-    if args.__getattribute__("notifications") == "true":
+    if args.notifications:
         email_handler = PrinterAlertEmailHandler()
         raise SystemExit(0 if email_handler.send_alert_test() else 1)
 
