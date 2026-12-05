@@ -39,6 +39,9 @@ class FailureHandler:
             print(f"[{self.printer_name}] Alert failed: {e}")
             self.response = AlertResponse.SEND_FAILED
             return
+        if not sent:
+            self.response = AlertResponse.SEND_FAILED
+            return
 
         if NOTIFICATION_ONLY:
             self.response = AlertResponse.CONFIRMED
