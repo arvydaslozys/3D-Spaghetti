@@ -11,15 +11,17 @@ class UsbCamera:
 
         if not cap.isOpened():
             print("Error: Could not open camera.")
-            exit()
+            return None
 
-        ret, frame = cap.read()
-        if ret:
+        try:
+            ret, frame = cap.read()
+            if not ret:
+                print(f"Error: Could not read frame from camera_id - {self.camera_id}")
+                return None
             return frame
-        else:
-            print(f"Error: Could not read frame from camera_id - {self.camera_id}")
+        finally:
+            cap.release()
 
-        cap.release()
 
 class KlipperMoonrakerCamera:
     def __init__(self, printer_ip):
