@@ -6,6 +6,16 @@ from printers.klipper_moonraker import KlipperMoonrakerPrinter
 
 
 def test_handle_failure_sends_one_alert(monkeypatch,printer,fake_camera):
+    class FakeThread:
+        def __init__(self, target=None, args=(), kwargs=None):
+            self._target = target
+
+        def start(self):
+            self._target()
+
+    monkeypatch.setattr("utils.printer_monitor.threading.Thread", FakeThread)
+
+
     printer.camera = fake_camera()
     monkeypatch.setattr(PrinterAlertEmailHandler,"check_for_user_response",Mock(return_value=True))
     stop_print = Mock()
@@ -23,6 +33,14 @@ def test_handle_failure_sends_one_alert(monkeypatch,printer,fake_camera):
 
 
 def test_frame_processing_sends_one_alert_when_score_exceeds_threshold(monkeypatch,printer,fake_camera):
+    class FakeThread:
+        def __init__(self, target=None, args=(), kwargs=None):
+            self._target = target
+
+        def start(self):
+            self._target()
+
+    monkeypatch.setattr("utils.printer_monitor.threading.Thread", FakeThread)
 
     send_alert = Mock()
     monkeypatch.setattr(notifications.email_handler.PrinterAlertEmailHandler,"send_alert",send_alert)
