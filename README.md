@@ -17,11 +17,11 @@ After installing the system dependencies and configuring your printers, run from
 Check printer and camera connections:
 
 ```sh
-.venv/bin/python -m verify.verify_setup --printers true
+.venv/bin/python -m verify.verify_setup --printers
 ```
 
 Check if notifications are sent:
 
 ```sh
-.venv/bin/python -m verify.verify_setup --notifications true
+.venv/bin/python -m verify.verify_setup --notifications
 ```
