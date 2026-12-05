@@ -51,8 +51,10 @@ class PrinterMonitor:
 
     def handle_failure(self) -> None:
         """Start the alert worker or act on its latest response."""
+        # --- SEND_COMMAND_IMMEDIATELY
         if settings.action_when_failure_detected is settings.FailureAction.SEND_COMMAND_IMMEDIATELY:
-            if self._execute_printer_command(settings.printer_command_when_failure_detected):
+            if not self._execute_printer_command(settings.printer_command_when_failure_detected):
+                print(f"[{self.printer_name}] command not confirmed")
                 self.printer_failed = False
             return
 
@@ -62,6 +64,7 @@ class PrinterMonitor:
             threading.Thread(target=self.failurehandler.handle_failure).start()
             return
 
+        # --- SEND_COMMAND_AFTER_CONFIRMATION
         response = self.failurehandler.response
         if response == AlertResponse.CONFIRMED:
             command = settings.printer_command_when_failure_detected
@@ -77,7 +80,7 @@ class PrinterMonitor:
         if command is settings.PrinterCommand.NONE:
             self.score = 0
         elif not self._execute_printer_command(command):
-            return
+            print(f"[{self.printer_name}] Command not confirmed")
 
         self.failurehandler = None
         self.printer_failed = False
@@ -116,6 +119,10 @@ class PrinterMonitor:
         self.print_started = self.printer.is_printing()
 
         if not self.print_started:
+            if self.print_started is False:
+                self.score = 0
+                self.failurehandler = None
+                self.printer_failed = False
             try:
                 cv2.destroyWindow(f"{self.printer_name}_YOLO26")
                 cv2.destroyWindow(f"{self.printer_name}_RFDETR")
