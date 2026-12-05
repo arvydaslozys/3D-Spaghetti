@@ -1,5 +1,4 @@
 import cv2
-import requests
 from typing import Optional
 
 def draw_boxes_rfdetr(frame, boxes):

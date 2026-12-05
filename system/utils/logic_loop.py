@@ -1,8 +1,4 @@
-from utils.printer_monitor import PrinterMonitor
-import threading
 import cv2
-import time
-from utils.startup_display import hello
 from settings.settings import PROCESS_ONE_FRAME_INTERVAL, PRINTER_ONLINE_CHECK_INTERVAL
 
 SHOW_DETECTIONS = True

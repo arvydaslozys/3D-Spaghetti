@@ -1,4 +1,4 @@
-from typing import Protocol, TYPE_CHECKING, Optional
+from typing import Protocol, Optional
 import numpy as np
 
 

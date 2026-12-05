@@ -1,7 +1,6 @@
 import time
 from enum import IntEnum
 from settings import settings
-from utils.protocols import NotificationHandlerProtocol
 
 from notifications.email_handler import PrinterAlertEmailHandler
 

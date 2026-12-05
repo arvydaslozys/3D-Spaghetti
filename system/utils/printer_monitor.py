@@ -8,9 +8,8 @@ import time
 
 from utils.tools import draw_boxes_yolo26, calculate_score
 from utils.protocols import PrinterProtocol, CameraProtocol
-from typing import Protocol, TYPE_CHECKING, Optional
+from typing import Optional
 from utils.handle_failure import AlertResponse, FailureHandler
-from notifications.email_handler import PrinterAlertEmailHandler
 
 
 #debug settings
