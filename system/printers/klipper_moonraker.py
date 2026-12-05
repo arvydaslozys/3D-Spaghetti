@@ -42,32 +42,32 @@ class KlipperMoonrakerPrinter:
 
 
     def stop_print(self) -> Optional[bool]:
-        """
-        Returns True if printer stopped successfully, otherwise returns False.
-        If it cannot be confirmed that the print was stopped, the function returns None
-        """
-        RETRY_AMOUNT = 5
-        feedback = None
-        for _ in range(RETRY_AMOUNT):
-            MOONRAKER_URL = f"http://{self.printer_ip}:7125/printer/gcode/script"
-            payload = {"script": "M112"}
-            
-            try:
-                resp = requests.post(MOONRAKER_URL, json=payload, timeout=5)
-                resp.raise_for_status()
-            #http error, means the command was not sent
-            except requests.HTTPError as error:
-                if error.response is not None and 400 <= error.response.status_code < 500:
-                    return False
-            except requests.RequestException:
-                pass
+        """Send one stop request and check whether the printer is still printing."""
+        url = f"http://{self.printer_ip}:7125/printer/gcode/script"
+        try:
+            response = requests.post(
+                url, json={"script": "M112"}, timeout=5, allow_redirects=False
+            )
+            response.raise_for_status()
+            if 300 <= response.status_code < 400:
+                return False
+        except requests.HTTPError as error:
+            if error.response is not None and 400 <= error.response.status_code < 500:
+                return False
+        except requests.RequestException:
+            # The printer may have received the command before the request failed.
+            pass
 
+        feedback = None
+        for attempt in range(5):
+            if attempt:
+                time.sleep(0.25)
             feedback = self.is_printing()
             if feedback is False:
-                print(f"{self.printer_name} stopped successfully.\n")
+                print(f"{self.printer_name} is no longer printing.")
                 return True
         if feedback is None:
-            print(f"Cannot verify if {self.printer_name} was stopped!.\n")
+            print(f"Cannot verify if {self.printer_name} stopped.")
             return None
         return False
 

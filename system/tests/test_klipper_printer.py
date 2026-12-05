@@ -65,6 +65,28 @@ def test_get_frame_returns_none_when_capture_fails(monkeypatch):
     assert camera.get_frame() is None
 
 
+@pytest.mark.parametrize(
+    "statuses, expected",
+    [([True] * 5, False), ([None] * 5, None), ([None, False], True)],
+)
+def test_stop_print_only_retries_status_after_post_timeout(monkeypatch, statuses, expected):
+    printer = KlipperMoonrakerPrinter("printer.invalid", "TEST")
+    post = Mock(side_effect=requests.Timeout())
+    status_check = Mock(side_effect=statuses)
+    monkeypatch.setattr(requests, "post", post)
+    monkeypatch.setattr(printer, "is_printing", status_check)
+    monkeypatch.setattr("printers.klipper_moonraker.time.sleep", Mock())
+
+    assert printer.stop_print() is expected
+    post.assert_called_once_with(
+        "http://printer.invalid:7125/printer/gcode/script",
+        json={"script": "M112"},
+        timeout=5,
+        allow_redirects=False,
+    )
+    assert status_check.call_count == len(statuses)
+
+
 def test_pause_print_returns_false_when_rejected(monkeypatch):
     printer = KlipperMoonrakerPrinter("192.168.5.2", "TEST")
 
