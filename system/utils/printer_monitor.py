@@ -54,7 +54,7 @@ class PrinterMonitor:
         if settings.action_when_failure_detected is settings.FailureAction.SEND_COMMAND_IMMEDIATELY:
             if not self._execute_printer_command(settings.printer_command_when_failure_detected):
                 print(f"[{self.printer_name}] command not confirmed")
-                self.printer_failed = False
+            self.printer_failed = False
             return
 
         if self.failurehandler is None:
