@@ -1,12 +1,10 @@
 import numpy as np
 import pytest
 
-from camera.camera import KlipperMoonrakerCamera
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
 from utils.printer_monitor import PrinterMonitor
 
 baseClass = KlipperMoonrakerPrinter("192.168.5.2","TEST")
-camera = KlipperMoonrakerCamera("192.168.5.2")
 
 
 @pytest.fixture()
@@ -20,11 +18,11 @@ def fake_camera():
     return FakeCamera
 
 @pytest.fixture()
-def printer():
+def printer(fake_camera):
 
     printer = PrinterMonitor(
     printer_name="TEST",
-    camera=camera,
+    camera=fake_camera(),
     printer=baseClass,
     )
     printer.last_frame = np.zeros((100, 100, 3), dtype=np.uint8)
