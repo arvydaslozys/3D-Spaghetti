@@ -22,7 +22,7 @@ class KlipperMoonrakerPrinter:
 
         try:
             response = requests.get(
-                f"http://{self.printer_ip}/printer/objects/query",
+                f"http://{self.printer_ip}:7125/printer/objects/query",
                 params={"webhooks": "", "virtual_sdcard": "", "print_stats": ""},
                 timeout=5,
             )
