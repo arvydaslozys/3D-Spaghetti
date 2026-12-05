@@ -67,12 +67,12 @@ class PrinterAlertEmailHandler:
         try:            
             #looping through all TO_EMAILS sending emails. the result is stored in "results". one successful email is required
             #to consider that send_alert was a success
+            self.timestamp = int(time.time())
             for recipient in self.TO_EMAILS:
                 self.results.append(self.send_email(recipient, subject, body, attachment_path))
 
             if any(self.results):
                 self.random_id = alert_id
-                self.timestamp = int(time.time())
                 return any(self.results)
             if not all(self.results):
                 return False
