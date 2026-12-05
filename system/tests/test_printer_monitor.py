@@ -7,6 +7,7 @@ import time
 import notifications.email_handler
 from notifications.email_handler import PrinterAlertEmailHandler
 import utils.handle_failure
+from utils.handle_failure import AlertResponse
 from camera.camera import KlipperMoonrakerCamera
 from printers.klipper_moonraker import KlipperMoonrakerPrinter
 
@@ -186,3 +187,72 @@ def test_stop_printer_SEND_COMMAND_AFTER_CONFIRMATION_SEND_ALERT_FAILED(monkeypa
     send_email.assert_not_called()
     stop_print.assert_not_called()
     pause_print.assert_not_called()
+
+
+def test_old_print_confirmation_does_not_command_new_print(monkeypatch, printer):
+    monkeypatch.setattr(settings,"action_when_failure_detected",settings.FailureAction.SEND_COMMAND_AFTER_CONFIRMATION)
+    monkeypatch.setattr(settings,"printer_command_when_failure_detected",settings.PrinterCommand.STOP)
+
+    stop_print = Mock()
+    monkeypatch.setattr(KlipperMoonrakerPrinter,"stop_print",stop_print)
+    pause_print = Mock()
+    monkeypatch.setattr(KlipperMoonrakerPrinter,"pause_print",pause_print)
+
+    #Thread that never runs the handler: the user confirms late, after the print ended.
+    class FakeThread:
+        def __init__(self, target=None, args=(), kwargs=None):
+            self._target = target
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr("utils.printer_monitor.threading.Thread", FakeThread)
+
+    handlers = []
+    class FakeHandler:
+        def __init__(self, frame, name):
+            self.response = None
+            handlers.append(self)
+
+        def handle_failure(self):
+            pass
+
+    monkeypatch.setattr("utils.printer_monitor.FailureHandler", FakeHandler)
+
+    #Print A: failure detected, alert handler waiting for confirmation
+    monkeypatch.setattr(KlipperMoonrakerPrinter,"is_printing",Mock(return_value=True))
+    printer.handle_failure()
+    assert printer.failurehandler is not None
+
+    #Print A ends: the pending state must be cleared
+    monkeypatch.setattr(KlipperMoonrakerPrinter,"is_printing",Mock(return_value=False))
+    printer.is_printing()
+    assert printer.failurehandler is None
+    assert printer.printer_failed is False
+
+    #Print B starts
+    monkeypatch.setattr(KlipperMoonrakerPrinter,"is_printing",Mock(return_value=True))
+    printer.is_printing()
+
+    #Print A's late CONFIRMED arrives; print B must not receive any command
+    handlers[0].response = AlertResponse.CONFIRMED
+    printer.handle_failure()
+
+    stop_print.assert_not_called()
+    pause_print.assert_not_called()
+
+def test_unreachable_printer_does_not_clear_failure_state(monkeypatch, printer):
+    monkeypatch.setattr(KlipperMoonrakerPrinter,"is_printing",Mock(return_value=None))
+
+    printer.print_started = True
+    printer.printer_failed = True
+    printer.score = 50
+    handler = Mock()
+    printer.failurehandler = handler
+
+    assert printer.is_printing() is False
+
+    #None means unknown, not finished: state must survive
+    assert printer.printer_failed is True
+    assert printer.score == 50
+    assert printer.failurehandler is handler
