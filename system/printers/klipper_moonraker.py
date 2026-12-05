@@ -55,6 +55,10 @@ class KlipperMoonrakerPrinter:
             try:
                 resp = requests.post(MOONRAKER_URL, json=payload, timeout=5)
                 resp.raise_for_status()
+            #http error, means the command was not sent
+            except requests.HTTPError as error:
+                if error.response is not None and 400 <= error.response.status_code < 500:
+                    return False
             except requests.RequestException:
                 pass
 
