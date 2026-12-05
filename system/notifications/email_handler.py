@@ -64,9 +64,9 @@ class PrinterAlertEmailHandler:
 
         # yagmail attaches files by path, so encode the frame once and reuse it
         attachment_path = None if TEST else self._frame_to_temp_jpg(image)
-        try:
-            # Email Date headers have one-second precision.
-            
+        try:            
+            #looping through all TO_EMAILS sending emails. the result is stored in "results". one successful email is required
+            #to consider that send_alert was a success
             for recipient in self.TO_EMAILS:
                 self.results.append(self.send_email(recipient, subject, body, attachment_path))
 
