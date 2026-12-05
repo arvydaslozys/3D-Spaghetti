@@ -31,8 +31,12 @@ class FailureHandler:
         self.response = AlertResponse.PENDING
         self.attempts = 20
 
+    # this method MUST be called only once in a thread!
     def handle_failure(self, NOTIFICATION_ONLY: bool = False) -> None:
-        if not self.notificationhandler.send_alert(self.frame, self.printer_name):
+        try:
+            sent = self.notificationhandler.send_alert(self.frame, self.printer_name)
+        except Exception as e:
+            print(f"[{self.printer_name}] Alert failed: {e}")
             self.response = AlertResponse.SEND_FAILED
             return
 
