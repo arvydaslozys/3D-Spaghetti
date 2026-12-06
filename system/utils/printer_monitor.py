@@ -30,9 +30,7 @@ if not CHECK_EMAILS:
 class PrinterMonitor:
     def __init__(self, printer_name,
                 camera: CameraProtocol,
-                printer: PrinterProtocol,
-
-):
+                printer: PrinterProtocol):
 
         self.printer: str = printer
         self.camera = camera
@@ -44,7 +42,6 @@ class PrinterMonitor:
         self.is_printer_online_last_check: int = 0
         self.last_failure_check: int = 0
         self.print_started: bool = False
-        self.camera_available: bool = True
         self.printer_failed: bool = False
         self.failurehandler: Optional[FailureHandler] = None
         self.last_frame = None
@@ -121,7 +118,6 @@ class PrinterMonitor:
         """
         return all([not self.printer_failed,
             self.print_started,
-            self.camera_available,
             self.is_process_one_frame_due(Interval)]
         )
 
@@ -181,24 +177,15 @@ class PrinterMonitor:
             detection_count_yolo26, boxes_yolo26 = send_image_yolo26(self.last_frame)
             detection_count_rfdetr, boxes_rfdetr = send_image_rfdetr(self.last_frame)
 
-            print(detection_count_yolo26)
-            print(detection_count_rfdetr)
-
-
             self.score = calculate_score(self.score, detection_count_yolo26, detection_count_rfdetr)
-
-            current_time = time.time()
-            fps = 1.0 / (current_time - self.fps_prev_time)
-            self.fps_prev_time = current_time
 
             if SHOW_DETECTIONS and self.last_frame is not None:
                 cv2.imshow(f"{self.printer_name}_RFDETR",draw_boxes_yolo26(self.last_frame.copy(), boxes_rfdetr))
                 cv2.imshow(f"{self.printer_name}_YOLO26",draw_boxes_yolo26(self.last_frame.copy(), boxes_yolo26))
 
-            print(f"[{self.printer_name}] failure score = {self.score}, FPS = {fps:.2f}")
+            print(f"[{self.printer_name}] failure score = {self.score}, FPS = {self._calculate_inference_fps():.2f}")
 
             if self.score > 100:
-                self.score = 0
                 self.handle_failure()
 
     def is_printer_online_check_due(self, interval: int) -> bool:
@@ -209,6 +196,12 @@ class PrinterMonitor:
             return True
         else:
             return False
+
+    def _calculate_inference_fps(self):
+        current_time = time.time()
+        fps = 1.0 / (current_time - self.fps_prev_time)
+        self.fps_prev_time = current_time
+        return fps
 
     def is_process_one_frame_due(self, interval: int) -> bool:
 
