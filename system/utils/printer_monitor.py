@@ -34,18 +34,18 @@ class PrinterMonitor:
 
 ):
 
-        self.printer = printer
+        self.printer: str = printer
         self.camera = camera
-        self.job_id = None
+        self.job_id: Optional[str] = None
         self.printer_name = printer_name
         self.fps_prev_time = time.time()
-        self.score = 0
+        self.score: int = 0
         self.score_job_id: Optional[str] = None
-        self.is_printer_online_last_check = 0
-        self.last_failure_check = 0
-        self.print_started = False
-        self.camera_available = True
-        self.printer_failed = False
+        self.is_printer_online_last_check: int = 0
+        self.last_failure_check: int = 0
+        self.print_started: bool = False
+        self.camera_available: bool = True
+        self.printer_failed: bool = False
         self.failurehandler: Optional[FailureHandler] = None
         self.last_frame = None
 
@@ -55,8 +55,9 @@ class PrinterMonitor:
         if settings.action_when_failure_detected is settings.FailureAction.SEND_COMMAND_IMMEDIATELY:
             if not self._execute_printer_command(settings.printer_command_when_failure_detected):
                 print(f"[{self.printer_name}] command not confirmed")
-            self.printer_failed = False
+            self.clear_job()
             return
+        #----------
 
         if self.failurehandler is None:
             self.failurehandler = FailureHandler(self.last_frame, self.printer_name)
@@ -65,39 +66,51 @@ class PrinterMonitor:
             threading.Thread(target=self.failurehandler.handle_failure).start()
             return
 
-        # --- SEND_COMMAND_AFTER_CONFIRMATION
-        response = self.failurehandler.response
-        if response == AlertResponse.CONFIRMED:
-            command = settings.printer_command_when_failure_detected
-        elif response == AlertResponse.SEND_FAILED:
-            print(f"[{self.printer_name}] Sending the alert failed")
-            command = settings.printer_command_failed_to_send_alert
-        elif response == AlertResponse.EXPIRED:
-            print(f"[{self.printer_name}] No confirmation received")
-            command = settings.printer_command_response_not_received
-        else:
+        # worker may have not started yet, return none
+        command = self._printer_command_after_confirmation(self.failurehandler.response)
+        if command is None:
             return
 
+        #if command is none, clear status
         if command is settings.PrinterCommand.NONE:
-            self.score = 0
-        elif self.job_id is None or self.job_id != self.get_job_id():
-            print(f"[{self.printer_name}] Alert does not match a verified active job")
-            self.score = 0
-        elif not self._execute_printer_command(command):
+            self.clear_job()
+            return
+
+        #if job changed during failure, clear status
+        if self.job_id != self.get_job_id() or self.job_id is None:
+            self.clear_job()
+            return
+
+        if not self._execute_printer_command(command):
             print(f"[{self.printer_name}] Command not confirmed")
 
         self.clear_job()
 
+
+
+    def _printer_command_after_confirmation(self,response):
+        if response == AlertResponse.CONFIRMED:
+            return settings.printer_command_when_failure_detected
+        elif response == AlertResponse.SEND_FAILED:
+            print(f"[{self.printer_name}] Sending the alert failed")
+            return settings.printer_command_failed_to_send_alert
+        elif response == AlertResponse.EXPIRED:
+            print(f"[{self.printer_name}] No confirmation received")
+            return settings.printer_command_response_not_received
+        else:
+            return
+
     def _execute_printer_command(self, command: settings.PrinterCommand) -> Optional[bool]:
         if command is settings.PrinterCommand.STOP:
-            return self.stop_print()
+            if self.stop_print():
+                self.clear_job()
+                return True
         if command is settings.PrinterCommand.PAUSE:
-            return self.pause_print()
+            if self.pause_print():
+                self.clear_job()
+                return True
         return False
-
-    def get_failure_status(self) -> None:
-        return self.printer_failed
-
+    
     def set_failure_status(self, Status: bool) -> None:
         self.printer_failed = Status
 
@@ -109,14 +122,11 @@ class PrinterMonitor:
         Returns:
             bool: True if ready for monitoring, False otherwise.
         """
-        if(not self.printer_failed
-            and self.print_started
-            and self.camera_available
-            and self.is_process_one_frame_due(Interval)
-        ):
-            return True
-        else:
-            return False
+        return all([not self.printer_failed,
+            self.print_started,
+            self.camera_available,
+            self.is_process_one_frame_due(Interval)]
+        )
 
     def is_printing(self) -> bool:
         was_unreachable = self.print_started is None
@@ -148,10 +158,16 @@ class PrinterMonitor:
         return self.camera.get_frame()
 
     def stop_print(self) -> Optional[bool]:
+        """
+        If printer stop successfull returns True, else False
+        """
         print(f"[{self.printer_name}] Stopping printer!")
         return self.printer.stop_print()
 
     def pause_print(self) -> Optional[bool]:
+        """
+        If printer pause successfull returns True, else False
+        """
         print(f"[{self.printer_name}] Pausing printer!")
         return self.printer.pause_print()
 
@@ -212,3 +228,4 @@ class PrinterMonitor:
         self.failurehandler = None
         self.printer_failed = False
         self.job_id = None
+        self.score = 0
