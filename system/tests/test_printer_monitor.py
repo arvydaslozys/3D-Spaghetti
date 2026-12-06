@@ -37,13 +37,12 @@ def test_monitor_requests_frame_from_camera(printer):
 @pytest.mark.parametrize("value",[5,6])
 #When value is 5, printer.score will return 100 (5x10x2), which is not considered a failure.
 #When value is 6, printer.score will return 120
-def test_monitor_flags_failure_only_when_score_exceeds_100(monkeypatch,value,printer):
+def test_monitor_handles_failure_only_when_score_exceeds_100(monkeypatch,value,printer):
     def fake_send_image(*args):
         return 10,None
-    def fake_handle_failure():
-        printer.set_failure_status(True)
 
-    monkeypatch.setattr(printer,"handle_failure",fake_handle_failure)
+    handle_failure = Mock()
+    monkeypatch.setattr(printer, "handle_failure", handle_failure)
     monkeypatch.setattr("utils.printer_monitor.send_image_yolo26",fake_send_image)
     monkeypatch.setattr("utils.printer_monitor.send_image_rfdetr",fake_send_image)
 
@@ -51,9 +50,9 @@ def test_monitor_flags_failure_only_when_score_exceeds_100(monkeypatch,value,pri
         printer.process_one_frame(False)
 
     if value == 5:
-        assert printer.printer_failed == False
+        handle_failure.assert_not_called()
     else:
-        assert printer.printer_failed == True
+        handle_failure.assert_called_once_with()
 
 def test_monitor_creates_one_failure_handler(monkeypatch, printer):
    

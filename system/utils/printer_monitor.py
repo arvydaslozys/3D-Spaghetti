@@ -110,9 +110,6 @@ class PrinterMonitor:
                 self.clear_job()
                 return True
         return False
-    
-    def set_failure_status(self, Status: bool) -> None:
-        self.printer_failed = Status
 
     def is_ready_for_monitoring(self, Interval: int) -> bool:
         """

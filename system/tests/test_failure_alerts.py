@@ -24,8 +24,6 @@ def test_handle_failure_sends_one_alert(monkeypatch,printer,fake_camera):
     monkeypatch.setattr(notifications.email_handler.PrinterAlertEmailHandler,"send_alert",send_alert)
     printer.printer_failed = False
 
-    set_failure_status = Mock()
-    monkeypatch.setattr(printer,"set_failure_status",set_failure_status)
     printer.handle_failure()
 
     #stop_print.assert_called_once()
