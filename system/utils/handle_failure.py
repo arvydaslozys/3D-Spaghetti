@@ -29,10 +29,10 @@ class FailureHandler:
 
         self.notificationhandler = notificationhandler
         self.response = AlertResponse.PENDING
-        self.attempts = 20
+        self.attempts = settings.CONFIRMATION_RETRY_AMOUNT
 
     # this method MUST be called only once in a thread!
-    def handle_failure(self, NOTIFICATION_ONLY: bool = False) -> None:
+    def handle_failure(self) -> None:
         try:
             sent = self.notificationhandler.send_alert(self.frame, self.printer_name)
         except Exception as e:
@@ -43,14 +43,12 @@ class FailureHandler:
             self.response = AlertResponse.SEND_FAILED
             return
 
-        if NOTIFICATION_ONLY:
-            self.response = AlertResponse.CONFIRMED
-            return
-
         for attempt in range(self.attempts):
+            #if job is cleared while checking for replies
             if self.stopped == True:
                 return
-            print(f"[{self.printer_name}] Checking reply ({attempt + 1}/20)...")
+            
+            print(f"[{self.printer_name}] Checking reply ({attempt + 1}/{self.attempts})...")
             #-------USER CONFRIMS FAILURE------#
             if self.notificationhandler.check_for_user_response(self.printer_name):
                 self.response = AlertResponse.CONFIRMED

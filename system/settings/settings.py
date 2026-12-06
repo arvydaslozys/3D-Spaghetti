@@ -22,7 +22,6 @@ printer_command_failed_to_send_alert = PrinterCommand.PAUSE
 
 action_when_failure_detected = FailureAction.SEND_COMMAND_AFTER_CONFIRMATION
 
-
-
+CONFIRMATION_RETRY_AMOUNT = 20
 PRINTER_ONLINE_CHECK_INTERVAL = 10
 PROCESS_ONE_FRAME_INTERVAL = 1
