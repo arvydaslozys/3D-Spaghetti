@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import cv2
 import numpy as np
@@ -34,35 +34,51 @@ def test_get_job_id_only_returns_active_job(monkeypatch, status, expected):
 (True, np.zeros((100, 100, 3), dtype=np.uint8), np.zeros((100, 100, 3), dtype=np.uint8))])
 def test_get_frame_returns_image_on_success_and_none_on_read_failure(monkeypatch, ret, frame, expected):
 
-    class FakeCapture:
-        def read(self):
-            return ret, frame
-
-        def release(self):
-            pass
-
-    monkeypatch.setattr(cv2, "VideoCapture", lambda *args: FakeCapture())
+    response = MagicMock(status_code=404)
+    response.__enter__.return_value = response
+    monkeypatch.setattr(requests, "get", Mock(return_value=response))
+    captures = [Mock(), Mock()]
+    for capture in captures:
+        capture.read.return_value = (ret, frame)
+    open_capture = Mock(side_effect=captures)
+    monkeypatch.setattr(cv2, "VideoCapture", open_capture)
 
     camera = KlipperMoonrakerCamera("camera.local")
 
-    result = camera.get_frame()
-    
-    if expected is None:
-        assert result is None
-    else:
-        np.testing.assert_array_equal(result, expected)
+    for capture in captures:
+        result = camera.get_frame()
+        if expected is None:
+            assert result is None
+        else:
+            np.testing.assert_array_equal(result, expected)
+        capture.release.assert_called_once_with()
+    assert open_capture.call_count == 2
 
-def test_get_frame_returns_none_when_capture_fails(monkeypatch):
-    class FakeCapture:
-        def read(self):
-            return False, None
 
-        def release(self):
-            pass
+def test_get_frame_requests_a_new_snapshot_each_time(monkeypatch):
+    responses = []
+    for brightness in (0, 255):
+        frame = np.full((16, 16, 3), brightness, dtype=np.uint8)
+        _, jpeg = cv2.imencode(".jpg", frame)
+        response = MagicMock(
+            status_code=200,
+            headers={"Content-Type": "image/jpeg"},
+            content=jpeg.tobytes(),
+        )
+        response.__enter__.return_value = response
+        responses.append(response)
+    get = Mock(side_effect=responses)
+    monkeypatch.setattr(requests, "get", get)
+    open_capture = Mock()
+    monkeypatch.setattr(cv2, "VideoCapture", open_capture)
 
-    monkeypatch.setattr(cv2, "VideoCapture", lambda *args: FakeCapture())
-    camera = KlipperMoonrakerCamera("192.168.5.2")
-    assert camera.get_frame() is None
+    camera = KlipperMoonrakerCamera("camera.local")
+    assert camera.get_frame().mean() == 0
+    assert camera.get_frame().mean() == 255
+    assert get.call_count == 2
+    open_capture.assert_not_called()
+    for response in responses:
+        response.__exit__.assert_called_once()
 
 
 @pytest.mark.parametrize(
