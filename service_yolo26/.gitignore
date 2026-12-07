@@ -3,5 +3,6 @@ weights/
 .idea/
 __pycache__/
 .venv/
-yolo26n_2026_03_31_736.pt
+/.yolo26venv/
+yolo26.pt
 requirements_old.txt

@@ -3,4 +3,6 @@ weights/
 .idea/
 __pycache__/
 .venv/
+/.rfdetrvenv/
 checkpoint_best_ema.pth
+rfdetr.pth
