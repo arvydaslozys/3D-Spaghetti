@@ -6,7 +6,7 @@ from ultralytics import YOLO
 app = FastAPI()
 
 # ── CONFIG ─────────────────────────
-MODEL_PATH = "yolo26n_2026_03_31_736.pt"
+MODEL_PATH = "yolo26.pt"
 THRESHOLD = 0.1
 # ───────────────────────────────────
 
@@ -36,14 +36,12 @@ def load_model():
 
     model = YOLO(MODEL_PATH)
 
-    print("Model loaded ✅")
+    print("Model loaded")
 
 
 @app.post("/detect/yolo26")
 async def detect(file: UploadFile = File(...)):
-    # Read uploaded image
     contents = await file.read()
-
     # Convert bytes → numpy array
     np_arr = np.frombuffer(contents, np.uint8)
 
