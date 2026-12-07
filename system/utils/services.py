@@ -3,56 +3,40 @@ import requests
 
 API_URL_RFDETR = "http://localhost:8000/detect/rfdetr"
 API_URL_YOL26 = "http://localhost:8001/detect/yolo26"
+INFERENCE_TIMEOUT = (2, 30)
 
 
 def send_image_rfdetr(frame):
-    if frame is None:
-        print("frame is none")
-        return 0, []
+    return _send_image(API_URL_RFDETR, frame)
 
-    success, img_encoded = cv2.imencode(".jpg", frame)
-    if not success:
-        return 0, []
-
-    try:
-        response = requests.post(
-            API_URL_RFDETR,
-            files={"file": ("frame.jpg", img_encoded.tobytes(), "image/jpeg")},
-            timeout=0.5
-        )
-
-        if response.status_code != 200:
-            return 0, []
-
-        data = response.json()
-        return data.get("count", 0), data.get("boxes", [])
-
-    except requests.exceptions.RequestException:
-        return 0, []
 
 def send_image_yolo26(frame):
+    return _send_image(API_URL_YOL26, frame)
+
+
+def _send_image(url, frame):
     if frame is None:
         print("frame is none")
-        return 0, []
+        return None, []
 
     success, img_encoded = cv2.imencode(".jpg", frame)
     if not success:
-        return 0, []
+        return None, []
 
     try:
         response = requests.post(
-            API_URL_YOL26,
+            url,
             files={"file": ("frame.jpg", img_encoded.tobytes(), "image/jpeg")},
-            timeout=0.1
+            timeout=INFERENCE_TIMEOUT,
         )
 
         if response.status_code != 200:
-            return 0, []
+            return None, []
 
         data = response.json()
-        return data.get("count", 0), data.get("boxes", [])
+        return data.get("count"), data.get("boxes", [])
 
     except requests.exceptions.RequestException:
-        return 0, []
+        return None, []
 
 
